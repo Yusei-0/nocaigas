@@ -1,0 +1,377 @@
+<div class="home-root">
+  <ion-header class="app-header">
+    <ion-toolbar>
+      <div class="brand-lockup">
+        <img src="assets/resources/nocaigas-logo.png" alt="No Caigas" />
+        <span>Consulta antes de confiar</span>
+      </div>
+      <ion-buttons slot="end">
+        <button class="icon-button" type="button" (click)="openReport()" aria-label="Reportar número">
+          <lucide-icon name="flag"></lucide-icon>
+        </button>
+      </ion-buttons>
+    </ion-toolbar>
+  </ion-header>
+
+  <ion-content fullscreen>
+    <main class="app-shell">
+      @if (tab() === 'search') {
+        <section class="search-screen">
+          <div class="headline">
+            <p>Prevención comunitaria</p>
+            <h1>No caigas. Revisa primero.</h1>
+          </div>
+
+          <section class="search-panel">
+            <label for="phone-search">Número de teléfono o WhatsApp</label>
+            <div class="search-box">
+              <lucide-icon name="search"></lucide-icon>
+              <input
+                id="phone-search"
+                inputmode="tel"
+                autocomplete="tel"
+                placeholder="+53 5 123 4567"
+                [ngModel]="query()"
+                (ngModelChange)="query.set($event)"
+                (keydown.enter)="search()"
+              />
+            </div>
+
+            @if (error()) {
+              <p class="field-error">{{ error() }}</p>
+            }
+
+            <div class="action-row">
+              <button class="secondary-action" type="button" (click)="pasteFromClipboard()">
+                <lucide-icon name="clipboard"></lucide-icon>
+                Pegar número
+              </button>
+              <button class="primary-action" type="button" [disabled]="!canSearch()" (click)="search()">
+                @if (loading()) {
+                  Revisando...
+                } @else {
+                  Revisar
+                }
+              </button>
+            </div>
+          </section>
+
+          @if (loading()) {
+            <section class="skeleton-card">
+              <span></span>
+              <strong></strong>
+              <p></p>
+            </section>
+          }
+
+          @if (result(); as summary) {
+            <section class="result-card" [class]="'risk-' + summary.riskLevel">
+              <div class="result-topline">
+                <span class="risk-chip">{{ riskLabel(summary.riskLevel) }}</span>
+                <small>{{ summary.source === 'remote' ? 'Supabase' : 'modo local' }}</small>
+              </div>
+              <h2>{{ summary.phone }}</h2>
+              <p>{{ riskCopy(summary) }}</p>
+
+              <div class="risk-stats">
+                <div>
+                  <strong>{{ summary.approvedReportsCount }}</strong>
+                  <span>reportes</span>
+                </div>
+                <div>
+                  <strong>{{ summary.mainReportTypeLabel || 'Sin tipo' }}</strong>
+                  <span>motivo principal</span>
+                </div>
+                <div>
+                  <strong>{{ relativeDate(summary.lastReportAt) }}</strong>
+                  <span>último reporte</span>
+                </div>
+              </div>
+
+              <div class="action-row compact">
+                <button class="primary-action" type="button" (click)="tab.set('reports')">Ver detalles</button>
+                <button class="secondary-action" type="button" (click)="share(summary)">
+                  <lucide-icon name="share-2"></lucide-icon>
+                  Compartir
+                </button>
+              </div>
+            </section>
+          }
+
+          <section class="quick-grid">
+            <article>
+              <lucide-icon name="shield-check"></lucide-icon>
+              <h3>Busca sin cuenta</h3>
+              <p>No pedimos perfil público para consultar.</p>
+            </article>
+            <article>
+              <lucide-icon name="lock"></lucide-icon>
+              <h3>Reporte privado</h3>
+              <p>La identidad del reportante no se muestra.</p>
+            </article>
+          </section>
+
+          <section class="recent-block">
+            <div class="section-heading">
+              <h2>Búsquedas recientes</h2>
+            </div>
+            @if (recentSearches().length) {
+              <div class="recent-list">
+                @for (phone of recentSearches(); track phone) {
+                  <button type="button" (click)="query.set(phone); search(phone)">{{ phone }}</button>
+                }
+              </div>
+            } @else {
+              <p class="empty-copy">Cuando revises un número, aparecerá aquí para consultarlo de nuevo rápido.</p>
+            }
+          </section>
+        </section>
+      }
+
+      @if (tab() === 'reports') {
+        <section class="list-screen">
+          <div class="section-heading">
+            <p>Base comunitaria</p>
+            <h1>Reportes revisados</h1>
+          </div>
+
+          <button class="wide-alert" type="button" (click)="openReport()">
+            <lucide-icon name="megaphone"></lucide-icon>
+            Reportar número sospechoso
+          </button>
+
+          @for (report of approvedReports(); track report.id) {
+            <article class="report-card">
+              <div>
+                <span class="risk-chip small">{{ report.reportTypeLabel }}</span>
+                <h2>{{ report.phoneNormalized }}</h2>
+              </div>
+              <p>{{ report.moderatedDescription }}</p>
+              <div class="report-meta">
+                <span>{{ relativeDate(report.createdAt) }}</span>
+                @if (report.hasEvidence) {
+                  <span>Evidencia revisada</span>
+                }
+                <button type="button" [disabled]="report.voted" (click)="vote(report)">
+                  <lucide-icon name="thumbs-up"></lucide-icon>
+                  {{ report.usefulVotesCount }}
+                </button>
+              </div>
+            </article>
+          }
+
+          <section class="pending-box">
+            <div class="section-heading inline">
+              <h2>Pendientes de moderación</h2>
+              <ion-badge>{{ pendingReports().length }}</ion-badge>
+            </div>
+            @if (pendingReports().length) {
+              @for (report of pendingReports(); track report.id) {
+                <button class="pending-item" type="button" (click)="selectPending(report)">
+                  <span>{{ report.phoneNormalized }}</span>
+                  <small>{{ typeLabel(report.reportType) }} · {{ report.status }}</small>
+                </button>
+              }
+            } @else {
+              <p class="empty-copy">No hay reportes pendientes en este dispositivo.</p>
+            }
+          </section>
+        </section>
+      }
+
+      @if (tab() === 'alerts') {
+        <section class="list-screen">
+          <div class="section-heading">
+            <p>Consejos rápidos</p>
+            <h1>Señales para actuar con cuidado</h1>
+          </div>
+
+          <article class="advice-card accent">
+            <lucide-icon name="triangle-alert"></lucide-icon>
+            <div>
+              <h2>Presión por pagar rápido</h2>
+              <p>Desconfía si te piden transferencia urgente para reservar, ganar un premio o no perder una oferta.</p>
+            </div>
+          </article>
+          <article class="advice-card">
+            <lucide-icon name="message-circle"></lucide-icon>
+            <div>
+              <h2>Enlaces y códigos</h2>
+              <p>No compartas códigos de verificación ni datos personales por WhatsApp.</p>
+            </div>
+          </article>
+          <article class="advice-card">
+            <lucide-icon name="users"></lucide-icon>
+            <div>
+              <h2>Consulta a la comunidad</h2>
+              <p>Si algo te parece raro, revisa el número y reporta tu experiencia para proteger a otros.</p>
+            </div>
+          </article>
+        </section>
+      }
+
+      @if (tab() === 'more') {
+        <section class="list-screen">
+          <div class="section-heading">
+            <p>Privacidad y ayuda</p>
+            <h1>Más sobre No Caigas</h1>
+          </div>
+
+          <article class="about-panel">
+            <img src="assets/resources/icon-only.png" alt="" />
+            <h2>No es una autoridad policial</h2>
+            <p>Mostramos reportes comunitarios moderados para prevenir decisiones riesgosas, sin afirmar culpabilidad legal.</p>
+          </article>
+
+          <button class="settings-row" type="button" (click)="tab.set('reports')">
+            <lucide-icon name="shield-check"></lucide-icon>
+            Moderación local
+          </button>
+          <button class="settings-row" type="button" (click)="openReport()">
+            <lucide-icon name="flag"></lucide-icon>
+            Crear reporte
+          </button>
+        </section>
+      }
+    </main>
+  </ion-content>
+
+  <nav class="bottom-tabs" aria-label="Secciones">
+    <button type="button" [class.active]="tab() === 'search'" (click)="tab.set('search')">
+      <lucide-icon name="search"></lucide-icon>
+      Buscar
+    </button>
+    <button type="button" [class.active]="tab() === 'reports'" (click)="tab.set('reports')">
+      <lucide-icon name="file-warning"></lucide-icon>
+      Reportes
+    </button>
+    <button class="report-fab" type="button" (click)="openReport()">
+      <lucide-icon name="flag"></lucide-icon>
+    </button>
+    <button type="button" [class.active]="tab() === 'alerts'" (click)="tab.set('alerts')">
+      <lucide-icon name="bell"></lucide-icon>
+      Alertas
+    </button>
+    <button type="button" [class.active]="tab() === 'more'" (click)="tab.set('more')">
+      <lucide-icon name="settings"></lucide-icon>
+      Más
+    </button>
+  </nav>
+
+  <ion-modal [isOpen]="reportOpen()" (didDismiss)="reportOpen.set(false)">
+    <ng-template>
+      <ion-header>
+        <ion-toolbar>
+          <ion-title>Reportar número</ion-title>
+          <ion-buttons slot="end">
+            <ion-button (click)="reportOpen.set(false)">Cerrar</ion-button>
+          </ion-buttons>
+        </ion-toolbar>
+      </ion-header>
+      <ion-content>
+        <section class="modal-body">
+          <div class="step-meter">
+            <span [class.active]="wizardStep() >= 1"></span>
+            <span [class.active]="wizardStep() >= 2"></span>
+            <span [class.active]="wizardStep() >= 3"></span>
+            <span [class.active]="wizardStep() >= 4"></span>
+          </div>
+
+          @if (wizardStep() === 1) {
+            <h2>¿Qué número quieres reportar?</h2>
+            <ion-item>
+              <ion-label position="stacked">Número</ion-label>
+              <ion-input inputmode="tel" [ngModel]="draft().phone" (ngModelChange)="updateDraft({ phone: $event })"></ion-input>
+            </ion-item>
+          }
+
+          @if (wizardStep() === 2) {
+            <h2>¿Qué pasó?</h2>
+            <div class="type-grid">
+              @for (type of reportTypes; track type.value) {
+                <button type="button" [class.selected]="draft().reportType === type.value" (click)="updateDraft({ reportType: type.value })">
+                  <strong>{{ type.label }}</strong>
+                  <span>{{ type.hint }}</span>
+                </button>
+              }
+            </div>
+          }
+
+          @if (wizardStep() === 3) {
+            <h2>Cuéntanos brevemente</h2>
+            <p class="privacy-note">Tu identidad es confidencial. Evita incluir direcciones, carnets, datos bancarios completos o información privada de terceros.</p>
+            <ion-item>
+              <ion-label position="stacked">Descripción</ion-label>
+              <ion-textarea
+                autoGrow="true"
+                maxlength="1000"
+                [ngModel]="draft().description"
+                (ngModelChange)="updateDraft({ description: $event })"
+              ></ion-textarea>
+            </ion-item>
+            <label class="file-pseudo">
+              <lucide-icon name="image"></lucide-icon>
+              <span>{{ draft().evidenceName || 'Agregar evidencia opcional' }}</span>
+              <input type="file" accept="image/png,image/jpeg,image/webp" (change)="updateDraft({ evidenceName: $any($event.target).files?.[0]?.name })" />
+            </label>
+          }
+
+          @if (wizardStep() === 4) {
+            <h2>Confirmar envío</h2>
+            <article class="confirm-card">
+              <strong>{{ phoneNormalizer.normalize(draft().phone).display }}</strong>
+              <span>{{ typeLabel(draft().reportType) }}</span>
+              <p>{{ draft().description }}</p>
+              @if (draft().evidenceName) {
+                <small>Evidencia adjunta: {{ draft().evidenceName }}</small>
+              }
+            </article>
+            <p class="privacy-note">Este reporte será revisado antes de mostrarse públicamente. No Caigas es una plataforma comunitaria de prevención.</p>
+          }
+
+          <div class="modal-actions">
+            @if (wizardStep() > 1) {
+              <button class="secondary-action" type="button" (click)="previousReportStep()">Atrás</button>
+            }
+            @if (wizardStep() < 4) {
+              <button class="primary-action" type="button" [disabled]="!canContinueReport()" (click)="nextReportStep()">Continuar</button>
+            } @else {
+              <button class="primary-action" type="button" (click)="submitReport()">Enviar reporte</button>
+            }
+          </div>
+        </section>
+      </ion-content>
+    </ng-template>
+  </ion-modal>
+
+  <ion-modal [isOpen]="adminOpen()" (didDismiss)="adminOpen.set(false)">
+    <ng-template>
+      <ion-header>
+        <ion-toolbar>
+          <ion-title>Moderación</ion-title>
+          <ion-buttons slot="end">
+            <ion-button (click)="adminOpen.set(false)">Cerrar</ion-button>
+          </ion-buttons>
+        </ion-toolbar>
+      </ion-header>
+      <ion-content>
+        @if (selectedPending(); as pending) {
+          <section class="modal-body">
+            <h2>{{ pending.phoneNormalized }}</h2>
+            <span class="risk-chip small">{{ typeLabel(pending.reportType) }}</span>
+            <p class="privacy-note">{{ pending.description }}</p>
+            <ion-item>
+              <ion-label position="stacked">Descripción pública moderada</ion-label>
+              <ion-textarea autoGrow="true" [ngModel]="moderatedText()" (ngModelChange)="moderatedText.set($event)"></ion-textarea>
+            </ion-item>
+            <div class="modal-actions stacked">
+              <button class="primary-action" type="button" (click)="approveSelected()">Aprobar</button>
+              <button class="secondary-action" type="button" (click)="updateSelectedStatus('needs_review')">Marcar para revisión</button>
+              <button class="danger-action" type="button" (click)="updateSelectedStatus('rejected')">Rechazar</button>
+            </div>
+          </section>
+        }
+      </ion-content>
+    </ng-template>
+  </ion-modal>
+</div>

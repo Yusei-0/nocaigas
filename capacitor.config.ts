@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'com.effinal.app',
-  appName: 'Effinal',
+  appName: 'No Caigas',
   webDir: 'www',
   plugins: {
     CapacitorHttp: {

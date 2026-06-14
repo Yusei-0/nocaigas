@@ -1,4 +1,4 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { ApprovedReport, DraftReport, PendingModerationReport } from './models';
 import { PhoneNormalizerService } from './phone-normalizer.service';
 import { reportTypeLabel } from './report-types';
@@ -9,11 +9,10 @@ const VOTES_KEY = 'nocaigas.votes';
 
 @Injectable({ providedIn: 'root' })
 export class LocalStoreService {
+  private readonly phoneNormalizer = inject(PhoneNormalizerService);
   readonly recentSearches = signal<string[]>(this.read<string[]>(RECENT_KEY, []));
   readonly pendingReports = signal<PendingModerationReport[]>(this.read<PendingModerationReport[]>(PENDING_KEY, []));
   private readonly votedReportIds = new Set(this.read<string[]>(VOTES_KEY, []));
-
-  constructor(private readonly phoneNormalizer: PhoneNormalizerService) {}
 
   addRecent(phone: string): void {
     const normalized = this.phoneNormalizer.normalize(phone);

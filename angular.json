@@ -33,6 +33,11 @@
                 "glob": "**/*",
                 "input": "src/assets",
                 "output": "assets"
+              },
+              {
+                "glob": "**/*",
+                "input": "resources",
+                "output": "assets/resources"
               }
             ],
             "styles": ["node_modules/tour/dist/tour.css", "src/global.scss", "src/theme/variables.scss"],
@@ -50,7 +55,7 @@
                 },
                 {
                   "type": "anyComponentStyle",
-                  "maximumWarning": "8kb",
+                  "maximumWarning": "10kb",
                   "maximumError": "16kb"
                 }
               ],
@@ -108,6 +113,11 @@
                 "glob": "**/*",
                 "input": "src/assets",
                 "output": "assets"
+              },
+              {
+                "glob": "**/*",
+                "input": "resources",
+                "output": "assets/resources"
               }
             ],
             "styles": ["src/global.scss", "src/theme/variables.scss"],

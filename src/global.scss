@@ -25,3 +25,54 @@
 @import "@ionic/angular/css/text-transformation.css";
 @import "@ionic/angular/css/flex-utils.css";
 
+@font-face {
+  font-display: swap;
+  font-family: "Nunito Sans";
+  font-style: normal;
+  font-weight: 400 900;
+  src: local("Nunito Sans");
+}
+
+:root {
+  --nc-primary: #052b73;
+  --nc-alert: #ff7a45;
+  --nc-soft-blue: #eaf2ff;
+  --nc-slate: #516079;
+  --nc-bg: #f6f7fb;
+  --nc-border: #e5eaf3;
+  --nc-display: "Nunito Sans", "Trebuchet MS", sans-serif;
+  --nc-ui: "Segoe UI", sans-serif;
+  --nc-shadow: 0 8px 24px rgba(5, 43, 115, 0.08);
+  --ion-font-family: var(--nc-ui);
+  --ion-color-primary: var(--nc-primary);
+}
+
+html,
+body {
+  background: var(--nc-bg);
+}
+
+body {
+  color: #10223f;
+}
+
+button,
+input,
+textarea {
+  font-family: var(--nc-ui);
+}
+
+lucide-icon {
+  display: inline-flex;
+  height: 20px;
+  stroke-width: 2;
+  width: 20px;
+}
+
+.nc-toast {
+  --background: #052b73;
+  --border-radius: 12px;
+  --color: #ffffff;
+  --box-shadow: 0 12px 30px rgba(5, 43, 115, 0.18);
+  font-weight: 700;
+}
