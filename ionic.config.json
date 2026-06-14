@@ -1,0 +1,7 @@
+{
+  "name": "effinal",
+  "integrations": {
+    "capacitor": {}
+  },
+  "type": "angular-standalone"
+}

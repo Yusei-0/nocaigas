@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Effinal</string>
+    <string name="title_activity_main">Effinal</string>
+    <string name="package_name">com.effinal.app</string>
+    <string name="custom_url_scheme">com.effinal.app</string>
+</resources>
