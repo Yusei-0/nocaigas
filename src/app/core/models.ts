@@ -37,6 +37,7 @@ export interface DraftReport {
   reportType: string;
   description: string;
   evidenceName?: string;
+  evidenceFile?: File;
 }
 
 export interface PendingModerationReport extends DraftReport {

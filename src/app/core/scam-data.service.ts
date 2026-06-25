@@ -166,12 +166,15 @@ export class ScamDataService {
   }
 
   private async createRemoteReport(draft: DraftReport): Promise<PendingModerationReport | null> {
-    const { data, error } = await this.supabase.client.functions.invoke('create-report', { body: draft });
+    const { evidenceFile: _file, ...payload } = draft;
+    const { data, error } = await this.supabase.client.functions.invoke('create-report', { body: payload });
     if (error || !data?.id) {
       return null;
     }
 
     const normalized = this.phoneNormalizer.normalize(draft.phone);
+    const evidencePath = draft.evidenceFile ? await this.uploadEvidence(String(data.id), draft.evidenceFile).catch(() => null) : null;
+
     return {
       id: String(data.id),
       phone: draft.phone,
@@ -181,9 +184,41 @@ export class ScamDataService {
       evidenceName: draft.evidenceName,
       status: 'pending',
       createdAt: new Date().toISOString(),
-      hasEvidence: Boolean(draft.evidenceName),
+      hasEvidence: Boolean(evidencePath),
       moderatedDescription: draft.description,
     };
+  }
+
+  private async uploadEvidence(reportId: string, file: File): Promise<string | null> {
+    const session = await this.supabase.client.auth.getSession();
+    const userId = session.data.session?.user.id;
+    if (!userId) {
+      return null;
+    }
+
+    const extension = file.name.split('.').pop()?.toLowerCase() || 'webp';
+    const path = `${userId}/reports/${reportId}/evidence.${extension}`;
+    const { error } = await this.supabase.client.storage
+      .from('report-evidence')
+      .upload(path, file, {
+        cacheControl: '3600',
+        contentType: file.type,
+        upsert: true,
+      });
+
+    if (error) {
+      return null;
+    }
+
+    await this.supabase.client.functions.invoke('attach-evidence', {
+      body: {
+        report_id: reportId,
+        evidence_path: path,
+        evidence_name: file.name,
+      },
+    }).catch(() => null);
+
+    return path;
   }
 
   private buildLocalSummary(phone: string): NumberSummary {

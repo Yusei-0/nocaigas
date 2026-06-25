@@ -2,7 +2,6 @@ import { CommonModule } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
-  IonBadge,
   IonButton,
   IonButtons,
   IonContent,
@@ -24,8 +23,16 @@ import { PhoneNormalizerService } from '../../core/phone-normalizer.service';
 import { REPORT_TYPES, reportTypeLabel } from '../../core/report-types';
 import { ScamDataService } from '../../core/scam-data.service';
 
-type TabKey = 'search' | 'reports' | 'alerts' | 'more';
 type WizardStep = 1 | 2 | 3 | 4;
+
+interface MockResult {
+  phone: string;
+  riskLevel: RiskLevel;
+  reportTypeLabel: string;
+  reportsCount: number;
+  lastReport: string;
+  description: string;
+}
 
 @Component({
   selector: 'app-home',
@@ -34,7 +41,6 @@ type WizardStep = 1 | 2 | 3 | 4;
     CommonModule,
     FormsModule,
     LucideAngularModule,
-    IonBadge,
     IonButton,
     IonButtons,
     IonContent,
@@ -56,7 +62,6 @@ export class HomePage {
   readonly phoneNormalizer = inject(PhoneNormalizerService);
   private readonly toastController = inject(ToastController);
   readonly reportTypes = REPORT_TYPES;
-  readonly tab = signal<TabKey>('search');
   readonly query = signal('');
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
@@ -70,6 +75,32 @@ export class HomePage {
   readonly pendingReports = this.localStore.pendingReports;
   readonly recentSearches = this.localStore.recentSearches;
   readonly approvedReports = this.scamData.approvedReports;
+  readonly mockResults: MockResult[] = [
+    {
+      phone: '+53 5 214 0938',
+      riskLevel: 'high',
+      reportTypeLabel: 'Venta falsa',
+      reportsCount: 8,
+      lastReport: 'hace 2 horas',
+      description: 'Varias personas reportaron pedidos de transferencia para reservar productos.',
+    },
+    {
+      phone: '+53 5 812 4471',
+      riskLevel: 'medium',
+      reportTypeLabel: 'Venta de pasaje falso',
+      reportsCount: 3,
+      lastReport: 'ayer',
+      description: 'Hay reportes de reservas de viaje con cobros adelantados y datos incompletos.',
+    },
+    {
+      phone: '+53 5 690 1185',
+      riskLevel: 'low',
+      reportTypeLabel: 'Reporte comunitario',
+      reportsCount: 1,
+      lastReport: 'hace 3 dias',
+      description: 'Una experiencia reportada por la comunidad. Revisa antes de confiar.',
+    },
+  ];
   readonly canSearch = computed(() => this.phoneNormalizer.normalize(this.query()).isValid && !this.loading());
   readonly canContinueReport = computed(() => {
     const draft = this.draft();
@@ -133,6 +164,15 @@ export class HomePage {
     this.draft.set({ ...this.draft(), ...partial });
   }
 
+  updateEvidence(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    this.updateDraft({
+      evidenceName: file?.name,
+      evidenceFile: file,
+    });
+  }
+
   nextReportStep(): void {
     if (!this.canContinueReport()) {
       return;
@@ -150,7 +190,6 @@ export class HomePage {
   async submitReport(): Promise<void> {
     const saved = await this.scamData.createReport(this.draft());
     this.reportOpen.set(false);
-    this.tab.set('reports');
     await Haptics.impact({ style: ImpactStyle.Light }).catch(() => undefined);
     await this.showToast(`Reporte ${saved.phoneNormalized} enviado para revisión.`);
   }
